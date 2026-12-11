@@ -43,10 +43,23 @@ printf "\n==============================================\n"
 printf "   TITAN HOST - Website + Discord Bot Setup\n"
 printf "==============================================\n\n"
 
+wait_for_apt() {
+  local waited=0
+  while pgrep -f "unattended-upgr|apt\.systemd\.daily|apt-get|dpkg" >/dev/null 2>&1; do
+    if [ "$waited" -eq 0 ]; then
+      echo "==> Waiting for Ubuntu background update (unattended-upgr) to finish..."
+    fi
+    sleep 3
+    waited=$((waited + 3))
+    [ "$waited" -ge 180 ] && break
+  done
+}
+
 echo "==> Installing system packages (curl, git, nginx)..."
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -y >/dev/null
-apt-get install -y curl ca-certificates gnupg git nginx >/dev/null
+wait_for_apt
+apt-get -o DPkg::Lock::Timeout=180 update -y >/dev/null
+apt-get -o DPkg::Lock::Timeout=180 install -y curl ca-certificates gnupg git nginx >/dev/null
 
 NODE_MAJOR=0
 if command -v node >/dev/null 2>&1; then
@@ -54,8 +67,9 @@ if command -v node >/dev/null 2>&1; then
 fi
 if [ "$NODE_MAJOR" -lt 18 ]; then
   echo "==> Installing Node.js 22 LTS..."
+  wait_for_apt
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
-  apt-get install -y nodejs >/dev/null
+  apt-get -o DPkg::Lock::Timeout=180 install -y nodejs >/dev/null
 fi
 
 if ! command -v pm2 >/dev/null 2>&1; then
@@ -204,7 +218,8 @@ systemctl restart nginx
 
 if [ -n "$DOMAIN" ]; then
   echo "==> Configuring HTTPS with Certbot for $DOMAIN..."
-  apt-get install -y certbot python3-certbot-nginx >/dev/null
+  wait_for_apt
+  apt-get -o DPkg::Lock::Timeout=180 install -y certbot python3-certbot-nginx >/dev/null
   certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email --redirect || true
 fi
 
