@@ -163,6 +163,7 @@ DISCORD_CLIENT_ID=$DISCORD_CLIENT_ID
 DISCORD_GUILD_ID=$DISCORD_GUILD_ID
 AUTO_DEPLOY_COMMANDS=true
 SITE_URL=http://127.0.0.1:3000
+PUBLIC_URL=${PUBLIC_URL:-https://titanhost.rainyclouds.sryze.cc}
 ADMIN_PASSWORD=$ADMIN_PASSWORD
 STAFF_ROLE_ID=$STAFF_ROLE_ID
 CLIENT_ROLE_ID=$CLIENT_ROLE_ID
@@ -189,6 +190,17 @@ cp "$SITE_DIR/deploy/ecosystem.config.cjs" "$BASE_DIR/ecosystem.config.cjs"
 
 DOMAIN="${DOMAIN:-$(ask "Domain name for HTTPS (or press Enter to use VPS IP only)" "")}"
 SERVER_NAME="${DOMAIN:-_}"
+if [ -n "$DOMAIN" ]; then
+  for envf in "$SITE_DIR/.env" "$BOT_DIR/.env"; do
+    if [ -f "$envf" ]; then
+      if grep -q '^PUBLIC_URL=' "$envf"; then
+        sed -i "s|^PUBLIC_URL=.*|PUBLIC_URL=https://$DOMAIN|" "$envf"
+      else
+        echo "PUBLIC_URL=https://$DOMAIN" >> "$envf"
+      fi
+    fi
+  done
+fi
 
 echo "==> Configuring Nginx..."
 cat > /etc/nginx/sites-available/titanhost <<EOF
