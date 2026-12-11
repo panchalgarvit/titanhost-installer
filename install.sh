@@ -45,13 +45,13 @@ printf "==============================================\n\n"
 
 wait_for_apt() {
   local waited=0
-  while pgrep -f "unattended-upgr|apt\.systemd\.daily|apt-get|dpkg" >/dev/null 2>&1; do
+  while pgrep -f 'unattended-upgrade([[:space:]]|$)|apt\.systemd\.daily|(/usr/bin/| )apt-get([[:space:]]|$)|(/usr/bin/| )dpkg([[:space:]]|$)' >/dev/null 2>&1; do
     if [ "$waited" -eq 0 ]; then
-      echo "==> Waiting for Ubuntu background update (unattended-upgr) to finish..."
+      echo "==> Waiting for Ubuntu background update (unattended-upgrade) to finish..."
     fi
     sleep 3
     waited=$((waited + 3))
-    [ "$waited" -ge 180 ] && break
+    [ "$waited" -ge 120 ] && break
   done
 }
 
